@@ -24,7 +24,8 @@ adminRouter.get('/stats', async (_req, res) => {
     `SELECT
        COUNT(*)::int AS total,
        COUNT(*) FILTER (WHERE status = 'confirmed')::int AS confirmed,
-       COUNT(*) FILTER (WHERE status = 'cancelled')::int AS cancelled
+       COUNT(*) FILTER (WHERE status = 'cancelled')::int AS cancelled,
+       COUNT(*) FILTER (WHERE status = 'confirmed' AND check_out >= CURRENT_DATE)::int AS active
      FROM bookings`,
   );
   return res.json({ stats: rows[0] });
