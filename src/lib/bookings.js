@@ -17,6 +17,13 @@ export function mapBooking(row) {
   };
 }
 
+/** True for a real calendar day in YYYY-MM-DD form (2026-02-30 is not one). */
+function isRealDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
 function isoDate(value) {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   return String(value).slice(0, 10);
@@ -50,15 +57,15 @@ export function validateBookingPayload(body, { partial = false } = {}) {
 
   if (!partial || body.checkIn !== undefined) {
     const checkIn = String(body.checkIn ?? '').trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(checkIn)) {
-      errors.push({ field: 'checkIn', message: 'checkIn must be YYYY-MM-DD.' });
+    if (!isRealDate(checkIn)) {
+      errors.push({ field: 'checkIn', message: 'checkIn must be a real date in YYYY-MM-DD form.' });
     } else out.checkIn = checkIn;
   }
 
   if (!partial || body.checkOut !== undefined) {
     const checkOut = String(body.checkOut ?? '').trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(checkOut)) {
-      errors.push({ field: 'checkOut', message: 'checkOut must be YYYY-MM-DD.' });
+    if (!isRealDate(checkOut)) {
+      errors.push({ field: 'checkOut', message: 'checkOut must be a real date in YYYY-MM-DD form.' });
     } else out.checkOut = checkOut;
   }
 
