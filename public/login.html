@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Login · Reference Booking</title>
+    <link rel="stylesheet" href="/css/app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <h1 data-testid="login-title">Reference Booking</h1>
+      <p class="muted">Sign in to manage reservations.</p>
+      <section class="panel stack" style="max-width: 420px; margin-top: 16px">
+        <div id="login-alert" class="alert error hidden" role="alert" data-testid="login-alert"></div>
+        <form id="login-form" data-testid="login-form" novalidate>
+          <div class="stack">
+            <label>
+              Email
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autocomplete="username"
+                required
+                data-testid="login-email"
+              />
+            </label>
+            <label>
+              Password
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                required
+                data-testid="login-password"
+              />
+            </label>
+            <button type="submit" data-testid="login-submit">Log in</button>
+          </div>
+        </form>
+      </section>
+    </main>
+    <script type="module">
+      import { api, setSession, showAlert, hideAlert, getToken } from '/js/api.js';
+
+      if (getToken()) {
+        location.replace('/bookings.html');
+      }
+
+      const form = document.getElementById('login-form');
+      const alertEl = document.getElementById('login-alert');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        hideAlert(alertEl);
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        const res = await api('/api/auth/login', {
+          method: 'POST',
+          body: { email, password },
+        });
+        if (!res.ok) {
+          showAlert(alertEl, res.data?.message || 'Login failed.', 'error');
+          return;
+        }
+        setSession(res.data.token, res.data.user);
+        location.href = '/bookings.html';
+      });
+    </script>
+  </body>
+</html>

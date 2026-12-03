@@ -1,0 +1,13 @@
+[
+  {
+    "id": "ref-booking-local",
+    "projectId": "<Reference Booking AUT project uuid>",
+    "name": "Reference Booking AUT Postgres",
+    "kind": "postgres",
+    "host": "127.0.0.1",
+    "port": 55433,
+    "database": "ref_booking",
+    "user": "refbooking",
+    "passwordSecretRef": "REF_BOOKING_DB_PASSWORD"
+  }
+]

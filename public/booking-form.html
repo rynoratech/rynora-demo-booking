@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Booking form · Reference Booking</title>
+    <link rel="stylesheet" href="/css/app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <div data-testid="app-topbar"></div>
+      <section class="panel stack" style="max-width: 560px">
+        <h1 data-testid="form-title">Create booking</h1>
+        <div id="form-alert" class="alert error hidden" role="alert" data-testid="form-alert"></div>
+        <form id="booking-form" data-testid="booking-form" novalidate>
+          <div class="stack">
+            <label>
+              Guest name
+              <input id="guestName" name="guestName" required data-testid="form-guest-name" />
+            </label>
+            <label>
+              Guest email
+              <input id="guestEmail" name="guestEmail" type="email" required data-testid="form-guest-email" />
+            </label>
+            <label>
+              Room type
+              <select id="roomType" name="roomType" required data-testid="form-room-type">
+                <option value="standard">Standard</option>
+                <option value="deluxe">Deluxe</option>
+                <option value="suite">Suite</option>
+              </select>
+            </label>
+            <label>
+              Check-in
+              <input id="checkIn" name="checkIn" type="date" required data-testid="form-check-in" />
+            </label>
+            <label>
+              Check-out
+              <input id="checkOut" name="checkOut" type="date" required data-testid="form-check-out" />
+            </label>
+            <label>
+              Notes
+              <textarea id="notes" name="notes" rows="3" data-testid="form-notes"></textarea>
+            </label>
+            <button type="submit" data-testid="form-submit">Save booking</button>
+          </div>
+        </form>
+      </section>
+    </main>
+    <script type="module">
+      import { api, requireSession, renderTopbar, showAlert, hideAlert } from '/js/api.js';
+
+      if (!requireSession()) throw new Error('auth');
+      const id = new URLSearchParams(location.search).get('id');
+      renderTopbar(id ? 'bookings' : 'create');
+      const title = document.getElementById('form-title');
+      const alertEl = document.getElementById('form-alert');
+      if (id) title.textContent = 'Edit booking';
+
+      if (id) {
+        const res = await api(`/api/bookings/${encodeURIComponent(id)}`);
+        if (!res.ok) {
+          showAlert(alertEl, res.data?.message || 'Could not load booking.');
+        } else {
+          const b = res.data.booking;
+          document.getElementById('guestName').value = b.guestName;
+          document.getElementById('guestEmail').value = b.guestEmail;
+          document.getElementById('roomType').value = b.roomType;
+          document.getElementById('checkIn').value = b.checkIn;
+          document.getElementById('checkOut').value = b.checkOut;
+          document.getElementById('notes').value = b.notes || '';
+        }
+      }
+
+      document.getElementById('booking-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        hideAlert(alertEl);
+        const body = {
+          guestName: document.getElementById('guestName').value.trim(),
+          guestEmail: document.getElementById('guestEmail').value.trim(),
+          roomType: document.getElementById('roomType').value,
+          checkIn: document.getElementById('checkIn').value,
+          checkOut: document.getElementById('checkOut').value,
+          notes: document.getElementById('notes').value,
+        };
+        const res = id
+          ? await api(`/api/bookings/${encodeURIComponent(id)}`, { method: 'PATCH', body })
+          : await api('/api/bookings', { method: 'POST', body });
+        if (!res.ok) {
+          const details = (res.data?.details || []).map((d) => d.message).join(' ');
+          showAlert(alertEl, details || res.data?.message || 'Save failed.');
+          return;
+        }
+        location.href = `/booking-detail.html?id=${encodeURIComponent(res.data.booking.id)}`;
+      });
+    </script>
+  </body>
+</html>

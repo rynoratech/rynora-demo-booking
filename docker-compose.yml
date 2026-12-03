@@ -1,0 +1,22 @@
+# Rynora Reference Booking AUT — isolated Postgres (NOT Rynora DB).
+# Host port default 55433 avoids Rynora test Postgres on 55432 and Rynora app DB.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rynora-ref-booking-pg
+    environment:
+      POSTGRES_USER: ${REF_DB_USER:-refbooking}
+      POSTGRES_PASSWORD: ${REF_DB_PASSWORD:-refbooking}
+      POSTGRES_DB: ${REF_DB_NAME:-ref_booking}
+    ports:
+      - '${REF_DB_PORT:-55433}:5432'
+    volumes:
+      - ref_booking_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  ref_booking_pgdata:

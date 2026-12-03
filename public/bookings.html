@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bookings · Reference Booking</title>
+    <link rel="stylesheet" href="/css/app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <div data-testid="app-topbar"></div>
+      <section class="panel">
+        <h1 data-testid="bookings-title">Bookings</h1>
+        <div class="toolbar">
+          <input
+            id="search"
+            type="search"
+            placeholder="Search guest name or email"
+            aria-label="Search bookings"
+            data-testid="bookings-search"
+          />
+          <select id="status" aria-label="Filter by status" data-testid="bookings-status-filter">
+            <option value="">All statuses</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <button type="button" class="secondary" id="bookings-refresh" data-testid="bookings-refresh">
+            Refresh
+          </button>
+          <a class="btn" href="/booking-form.html" data-testid="bookings-create-link">Create booking</a>
+        </div>
+        <div id="bookings-alert" class="alert error hidden" role="alert" data-testid="bookings-alert"></div>
+        <div id="bookings-empty" class="muted hidden" data-testid="bookings-empty">No bookings found.</div>
+        <table class="table" data-testid="bookings-table">
+          <thead>
+            <tr>
+              <th>Guest</th>
+              <th>Room</th>
+              <th>Dates</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="bookings-body" data-testid="bookings-body"></tbody>
+        </table>
+      </section>
+    </main>
+    <script type="module">
+      import { api, requireSession, renderTopbar, showAlert, hideAlert } from '/js/api.js';
+
+      if (!requireSession()) throw new Error('auth');
+      renderTopbar('bookings');
+
+      const alertEl = document.getElementById('bookings-alert');
+      const body = document.getElementById('bookings-body');
+      const empty = document.getElementById('bookings-empty');
+
+      async function load() {
+        hideAlert(alertEl);
+        const q = document.getElementById('search').value.trim();
+        const status = document.getElementById('status').value;
+        const params = new URLSearchParams();
+        if (q) params.set('q', q);
+        if (status) params.set('status', status);
+        const res = await api(`/api/bookings?${params.toString()}`);
+        if (!res.ok) {
+          showAlert(alertEl, res.data?.message || 'Could not load bookings.');
+          return;
+        }
+        const rows = res.data.bookings || [];
+        empty.classList.toggle('hidden', rows.length > 0);
+        body.innerHTML = rows
+          .map(
+            (b) => `
+          <tr data-testid="booking-row-${b.id}">
+            <td>
+              <div>${escapeHtml(b.guestName)}</div>
+              <div class="muted">${escapeHtml(b.guestEmail)}</div>
+            </td>
+            <td>${escapeHtml(b.roomType)}</td>
+            <td>${escapeHtml(b.checkIn)} → ${escapeHtml(b.checkOut)}</td>
+            <td><span class="badge ${b.status}" data-testid="booking-status-${b.id}">${b.status}</span></td>
+            <td><a href="/booking-detail.html?id=${encodeURIComponent(b.id)}" data-testid="booking-open-${b.id}">Open</a></td>
+          </tr>`,
+          )
+          .join('');
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;');
+      }
+
+      document.getElementById('bookings-refresh').addEventListener('click', load);
+      document.getElementById('search').addEventListener('change', load);
+      document.getElementById('status').addEventListener('change', load);
+      await load();
+    </script>
+  </body>
+</html>

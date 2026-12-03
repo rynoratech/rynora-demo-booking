@@ -1,0 +1,32 @@
+{
+  "name": "rynora-reference-booking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rynora Reference Application (AUT) — booking/reservations. External application under test. Must not import @rynora/*.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:seed": "node scripts/seed.mjs",
+    "db:reset": "node scripts/reset.mjs",
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "test:api": "node --test --test-concurrency=1 tests/api.test.js",
+    "test:db": "node --test --test-concurrency=1 tests/db.test.js",
+    "test:openapi": "node --test --test-concurrency=1 tests/openapi.test.js",
+    "test:coupling": "node --test --test-concurrency=1 tests/coupling.test.js",
+    "preflight": "node scripts/preflight.mjs"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1",
+    "yaml": "^2.7.0"
+  }
+}

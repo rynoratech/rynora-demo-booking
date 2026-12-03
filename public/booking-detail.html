@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Booking detail · Reference Booking</title>
+    <link rel="stylesheet" href="/css/app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <div data-testid="app-topbar"></div>
+      <section class="panel stack">
+        <h1 data-testid="detail-title">Booking detail</h1>
+        <div id="detail-alert" class="alert error hidden" role="alert" data-testid="detail-alert"></div>
+        <dl class="stack" id="detail-body" data-testid="detail-body"></dl>
+        <div class="toolbar">
+          <a class="btn secondary" id="edit-link" href="#" data-testid="detail-edit">Edit</a>
+          <button type="button" class="danger" id="cancel-btn" data-testid="detail-cancel">Cancel booking</button>
+          <a class="btn secondary" href="/bookings.html" data-testid="detail-back">Back to list</a>
+        </div>
+      </section>
+    </main>
+    <script type="module">
+      import { api, requireSession, renderTopbar, showAlert, hideAlert } from '/js/api.js';
+
+      if (!requireSession()) throw new Error('auth');
+      renderTopbar('bookings');
+
+      const id = new URLSearchParams(location.search).get('id');
+      const alertEl = document.getElementById('detail-alert');
+      const body = document.getElementById('detail-body');
+
+      if (!id) {
+        showAlert(alertEl, 'Missing booking id.');
+      } else {
+        document.getElementById('edit-link').href = `/booking-form.html?id=${encodeURIComponent(id)}`;
+        await load();
+      }
+
+      async function load() {
+        hideAlert(alertEl);
+        const res = await api(`/api/bookings/${encodeURIComponent(id)}`);
+        if (!res.ok) {
+          showAlert(alertEl, res.data?.message || 'Could not load booking.');
+          body.innerHTML = '';
+          return;
+        }
+        const b = res.data.booking;
+        body.innerHTML = `
+          <div><dt class="muted">Guest</dt><dd data-testid="detail-guest">${escapeHtml(b.guestName)} &lt;${escapeHtml(b.guestEmail)}&gt;</dd></div>
+          <div><dt class="muted">Room</dt><dd data-testid="detail-room">${escapeHtml(b.roomType)}</dd></div>
+          <div><dt class="muted">Dates</dt><dd data-testid="detail-dates">${escapeHtml(b.checkIn)} → ${escapeHtml(b.checkOut)}</dd></div>
+          <div><dt class="muted">Status</dt><dd><span class="badge ${b.status}" data-testid="detail-status">${b.status}</span></dd></div>
+          <div><dt class="muted">Notes</dt><dd data-testid="detail-notes">${escapeHtml(b.notes || '—')}</dd></div>
+        `;
+        document.getElementById('cancel-btn').disabled = b.status === 'cancelled';
+      }
+
+      document.getElementById('cancel-btn').addEventListener('click', async () => {
+        hideAlert(alertEl);
+        const res = await api(`/api/bookings/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+        if (!res.ok) {
+          showAlert(alertEl, res.data?.message || 'Cancel failed.');
+          return;
+        }
+        showAlert(alertEl, 'Booking cancelled.', 'success');
+        await load();
+      });
+
+      function escapeHtml(s) {
+        return String(s)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;');
+      }
+    </script>
+  </body>
+</html>

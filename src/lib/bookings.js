@@ -1,0 +1,87 @@
+const ROOM_TYPES = new Set(['standard', 'deluxe', 'suite']);
+const STATUSES = new Set(['confirmed', 'cancelled']);
+
+export function mapBooking(row) {
+  return {
+    id: row.id,
+    guestName: row.guest_name,
+    guestEmail: row.guest_email,
+    roomType: row.room_type,
+    checkIn: isoDate(row.check_in),
+    checkOut: isoDate(row.check_out),
+    status: row.status,
+    notes: row.notes || '',
+    createdBy: row.created_by,
+    createdAt: new Date(row.created_at).toISOString(),
+    updatedAt: new Date(row.updated_at).toISOString(),
+  };
+}
+
+function isoDate(value) {
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  return String(value).slice(0, 10);
+}
+
+export function validateBookingPayload(body, { partial = false } = {}) {
+  const errors = [];
+  const out = {};
+
+  if (!partial || body.guestName !== undefined) {
+    const guestName = String(body.guestName ?? '').trim();
+    if (!guestName) errors.push({ field: 'guestName', message: 'Guest name is required.' });
+    else if (guestName.length > 120) errors.push({ field: 'guestName', message: 'Guest name is too long.' });
+    else out.guestName = guestName;
+  }
+
+  if (!partial || body.guestEmail !== undefined) {
+    const guestEmail = String(body.guestEmail ?? '').trim().toLowerCase();
+    if (!guestEmail) errors.push({ field: 'guestEmail', message: 'Guest email is required.' });
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail)) {
+      errors.push({ field: 'guestEmail', message: 'Guest email is invalid.' });
+    } else out.guestEmail = guestEmail;
+  }
+
+  if (!partial || body.roomType !== undefined) {
+    const roomType = String(body.roomType ?? '').trim().toLowerCase();
+    if (!ROOM_TYPES.has(roomType)) {
+      errors.push({ field: 'roomType', message: 'Room type must be standard, deluxe, or suite.' });
+    } else out.roomType = roomType;
+  }
+
+  if (!partial || body.checkIn !== undefined) {
+    const checkIn = String(body.checkIn ?? '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(checkIn)) {
+      errors.push({ field: 'checkIn', message: 'checkIn must be YYYY-MM-DD.' });
+    } else out.checkIn = checkIn;
+  }
+
+  if (!partial || body.checkOut !== undefined) {
+    const checkOut = String(body.checkOut ?? '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(checkOut)) {
+      errors.push({ field: 'checkOut', message: 'checkOut must be YYYY-MM-DD.' });
+    } else out.checkOut = checkOut;
+  }
+
+  if (!partial || body.notes !== undefined) {
+    const notes = String(body.notes ?? '');
+    if (notes.length > 2000) errors.push({ field: 'notes', message: 'Notes are too long.' });
+    else out.notes = notes;
+  }
+
+  if (!partial || body.status !== undefined) {
+    if (body.status !== undefined) {
+      const status = String(body.status ?? '').trim().toLowerCase();
+      if (!STATUSES.has(status)) {
+        errors.push({ field: 'status', message: 'Status must be confirmed or cancelled.' });
+      } else out.status = status;
+    }
+  }
+
+  const checkIn = out.checkIn ?? (partial ? undefined : null);
+  const checkOut = out.checkOut ?? (partial ? undefined : null);
+  if (checkIn && checkOut && checkOut <= checkIn) {
+    errors.push({ field: 'checkOut', message: 'checkOut must be after checkIn.' });
+  }
+
+  return { ok: errors.length === 0, errors, value: out };
+}

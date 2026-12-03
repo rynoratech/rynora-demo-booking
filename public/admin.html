@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin · Reference Booking</title>
+    <link rel="stylesheet" href="/css/app.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <div data-testid="app-topbar"></div>
+      <section class="panel stack">
+        <h1 data-testid="admin-title">Administration</h1>
+        <p class="muted">Admin-only management endpoints.</p>
+        <div id="admin-alert" class="alert error hidden" role="alert" data-testid="admin-alert"></div>
+        <div id="admin-forbidden" class="alert error hidden" data-testid="admin-forbidden">
+          You do not have permission to view administration.
+        </div>
+        <div id="admin-content" class="stack hidden" data-testid="admin-content">
+          <div>
+            <h2>Stats</h2>
+            <pre id="admin-stats" data-testid="admin-stats"></pre>
+          </div>
+          <div>
+            <h2>Users</h2>
+            <ul id="admin-users" data-testid="admin-users"></ul>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module">
+      import { api, requireSession, renderTopbar, getUser, showAlert } from '/js/api.js';
+
+      if (!requireSession()) throw new Error('auth');
+      renderTopbar('admin');
+
+      const user = getUser();
+      const forbidden = document.getElementById('admin-forbidden');
+      const content = document.getElementById('admin-content');
+      const alertEl = document.getElementById('admin-alert');
+
+      if (user?.role !== 'admin') {
+        forbidden.classList.remove('hidden');
+      } else {
+        content.classList.remove('hidden');
+        const [statsRes, usersRes] = await Promise.all([
+          api('/api/admin/stats'),
+          api('/api/admin/users'),
+        ]);
+        if (!statsRes.ok || !usersRes.ok) {
+          showAlert(alertEl, 'Could not load admin data.');
+        } else {
+          document.getElementById('admin-stats').textContent = JSON.stringify(statsRes.data.stats, null, 2);
+          document.getElementById('admin-users').innerHTML = usersRes.data.users
+            .map((u) => `<li data-testid="admin-user-${u.id}">${u.fullName} — ${u.email} (${u.role})</li>`)
+            .join('');
+        }
+      }
+    </script>
+  </body>
+</html>
