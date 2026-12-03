@@ -1,3 +1,5 @@
+/** Longest stay one booking can hold. */
+const MAX_NIGHTS = 30;
 const ROOM_TYPES = new Set(['standard', 'deluxe', 'suite']);
 const STATUSES = new Set(['confirmed', 'cancelled']);
 
@@ -88,6 +90,11 @@ export function validateBookingPayload(body, { partial = false } = {}) {
   const checkOut = out.checkOut ?? (partial ? undefined : null);
   if (checkIn && checkOut && checkOut <= checkIn) {
     errors.push({ field: 'checkOut', message: 'checkOut must be after checkIn.' });
+  } else if (checkIn && checkOut) {
+    const nights = (Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86_400_000;
+    if (nights > MAX_NIGHTS) {
+      errors.push({ field: 'checkOut', message: `A stay can be at most ${MAX_NIGHTS} nights.` });
+    }
   }
 
   return { ok: errors.length === 0, errors, value: out };
