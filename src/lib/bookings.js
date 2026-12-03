@@ -27,7 +27,11 @@ function isRealDate(value) {
 }
 
 function isoDate(value) {
-  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  // Postgres DATE arrives as local midnight; toISOString() would shift it to the day before east of UTC.
+  if (value instanceof Date) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+  }
   return String(value).slice(0, 10);
 }
 
