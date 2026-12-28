@@ -48,7 +48,7 @@
       </section>
     </main>
     <script type="module">
-      import { api, requireSession, renderTopbar, showAlert, hideAlert } from '/js/api.js';
+      import { api, requireSession, getUser, renderTopbar, showAlert, hideAlert } from '/js/api.js';
 
       if (!requireSession()) throw new Error('auth');
       const id = new URLSearchParams(location.search).get('id');
@@ -70,6 +70,18 @@
           document.getElementById('checkOut').value = b.checkOut;
           document.getElementById('notes').value = b.notes || '';
         }
+      }
+
+      if (!id) {
+        // A new booking starts with the customer's own e-mail and a two-night stay a week from today.
+        const day = (n) => {
+          const d = new Date();
+          d.setDate(d.getDate() + n);
+          return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+        };
+        document.getElementById('guestEmail').value = getUser()?.email || '';
+        document.getElementById('checkIn').value = day(7);
+        document.getElementById('checkOut').value = day(9);
       }
 
       document.getElementById('booking-form').addEventListener('submit', async (e) => {
