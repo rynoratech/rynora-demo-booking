@@ -1,6 +1,8 @@
 /** Longest stay one booking can hold. */
 const MAX_NIGHTS = 30;
 const ROOM_TYPES = new Set(['standard', 'deluxe', 'suite']);
+/** Most guests one room can hold. */
+const MAX_GUESTS = 4;
 const STATUSES = new Set(['confirmed', 'cancelled']);
 
 export function mapBooking(row) {
@@ -11,6 +13,7 @@ export function mapBooking(row) {
     roomType: row.room_type,
     checkIn: isoDate(row.check_in),
     checkOut: isoDate(row.check_out),
+    guests: row.guests,
     status: row.status,
     notes: row.notes || '',
     createdBy: row.created_by,
@@ -33,6 +36,12 @@ function isoDate(value) {
     return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
   }
   return String(value).slice(0, 10);
+}
+
+/** Why this many guests cannot stay in this room, or null when they can. */
+export function guestsProblem(_roomType, guests) {
+  if (guests <= MAX_GUESTS) return null;
+  return { field: 'guests', message: `A room takes at most ${MAX_GUESTS} guests.` };
 }
 
 export function validateBookingPayload(body, { partial = false } = {}) {
@@ -73,6 +82,18 @@ export function validateBookingPayload(body, { partial = false } = {}) {
     if (!isRealDate(checkOut)) {
       errors.push({ field: 'checkOut', message: 'checkOut must be a real date in YYYY-MM-DD form.' });
     } else out.checkOut = checkOut;
+  }
+
+  if (body.guests !== undefined) {
+    const guests = Number(body.guests);
+    if (!Number.isInteger(guests) || guests < 1) {
+      errors.push({ field: 'guests', message: 'Number of guests must be 1 or more.' });
+    } else out.guests = guests;
+  } else if (!partial) out.guests = 1;
+
+  if (out.roomType && out.guests) {
+    const problem = guestsProblem(out.roomType, out.guests);
+    if (problem) errors.push(problem);
   }
 
   if (!partial || body.notes !== undefined) {

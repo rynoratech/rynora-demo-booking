@@ -39,6 +39,10 @@
               <input id="checkOut" name="checkOut" type="date" required data-testid="form-check-out" />
             </label>
             <label>
+              Number of guests
+              <input id="guests" name="guests" type="number" min="1" value="1" required data-testid="form-guests" />
+            </label>
+            <label>
               Notes
               <textarea id="notes" name="notes" rows="3" data-testid="form-notes"></textarea>
             </label>
@@ -68,6 +72,7 @@
           document.getElementById('roomType').value = b.roomType;
           document.getElementById('checkIn').value = b.checkIn;
           document.getElementById('checkOut').value = b.checkOut;
+          document.getElementById('guests').value = b.guests;
           document.getElementById('notes').value = b.notes || '';
         }
       }
@@ -93,6 +98,7 @@
           roomType: document.getElementById('roomType').value,
           checkIn: document.getElementById('checkIn').value,
           checkOut: document.getElementById('checkOut').value,
+          guests: Number(document.getElementById('guests').value),
           notes: document.getElementById('notes').value,
         };
         const res = id

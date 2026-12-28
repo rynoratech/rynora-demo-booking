@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { query } from '../lib/db.js';
-import { mapBooking, validateBookingPayload } from '../lib/bookings.js';
+import { guestsProblem, mapBooking, validateBookingPayload } from '../lib/bookings.js';
 import { requireAuth, requireRole, attachUser } from '../middleware/auth.js';
 import { config } from '../lib/config.js';
 
@@ -70,10 +70,10 @@ bookingsRouter.post('/', async (req, res) => {
   try {
     const { rows } = await query(
       `INSERT INTO bookings (
-         id, guest_name, guest_email, room_type, check_in, check_out, status, notes, created_by
-       ) VALUES ($1,$2,$3,$4,$5,$6,'confirmed',$7,$8)
+         id, guest_name, guest_email, room_type, check_in, check_out, status, notes, created_by, guests
+       ) VALUES ($1,$2,$3,$4,$5,$6,'confirmed',$7,$8,$9)
        RETURNING *`,
-      [id, v.guestName, v.guestEmail, v.roomType, v.checkIn, v.checkOut, v.notes || '', req.user.id],
+      [id, v.guestName, v.guestEmail, v.roomType, v.checkIn, v.checkOut, v.notes || '', req.user.id, v.guests],
     );
     return res.status(201).json({ booking: mapBooking(rows[0]) });
   } catch (err) {
@@ -118,7 +118,17 @@ bookingsRouter.patch('/:id', async (req, res) => {
     check_out: v.checkOut ?? isoDate(existing.check_out),
     notes: v.notes ?? existing.notes,
     status: v.status ?? existing.status,
+    guests: v.guests ?? existing.guests,
   };
+
+  const problem = guestsProblem(next.room_type, next.guests);
+  if (problem) {
+    return res.status(422).json({
+      error: 'validation_error',
+      message: 'Invalid booking payload.',
+      details: [problem],
+    });
+  }
 
   if (next.check_out <= next.check_in) {
     return res.status(422).json({
@@ -138,6 +148,7 @@ bookingsRouter.patch('/:id', async (req, res) => {
          check_out = $6,
          notes = $7,
          status = $8,
+         guests = $9,
          updated_at = NOW()
        WHERE id = $1
        RETURNING *`,
@@ -150,6 +161,7 @@ bookingsRouter.patch('/:id', async (req, res) => {
         next.check_out,
         next.notes,
         next.status,
+        next.guests,
       ],
     );
     return res.json({ booking: mapBooking(rows[0]) });

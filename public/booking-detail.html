@@ -50,6 +50,7 @@
           <div><dt class="muted">Guest</dt><dd data-testid="detail-guest">${escapeHtml(b.guestName)} &lt;${escapeHtml(b.guestEmail)}&gt;</dd></div>
           <div><dt class="muted">Room</dt><dd data-testid="detail-room">${escapeHtml(b.roomType)}</dd></div>
           <div><dt class="muted">Dates</dt><dd data-testid="detail-dates">${escapeHtml(b.checkIn)} → ${escapeHtml(b.checkOut)}</dd></div>
+          <div><dt class="muted">Guests</dt><dd data-testid="detail-guests">${b.guests} ${b.guests === 1 ? 'guest' : 'guests'}</dd></div>
           <div><dt class="muted">Status</dt><dd><span class="badge ${b.status}" data-testid="detail-status">${b.status}</span></dd></div>
           <div><dt class="muted">Notes</dt><dd data-testid="detail-notes">${escapeHtml(b.notes || '—')}</dd></div>
         `;
