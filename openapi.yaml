@@ -413,6 +413,7 @@ components:
           enum: [standard, deluxe, suite]
         checkIn: { type: string, format: date }
         checkOut: { type: string, format: date }
+        guests: { type: integer, minimum: 1, maximum: 4 }
         status:
           type: string
           enum: [confirmed, cancelled]
@@ -431,6 +432,7 @@ components:
           enum: [standard, deluxe, suite]
         checkIn: { type: string, format: date }
         checkOut: { type: string, format: date }
+        guests: { type: integer, minimum: 1, maximum: 4 }
         notes: { type: string }
     BookingUpdate:
       type: object
@@ -442,6 +444,7 @@ components:
           enum: [standard, deluxe, suite]
         checkIn: { type: string, format: date }
         checkOut: { type: string, format: date }
+        guests: { type: integer, minimum: 1, maximum: 4 }
         notes: { type: string }
         status:
           type: string
