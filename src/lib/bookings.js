@@ -1,8 +1,8 @@
 /** Longest stay one booking can hold. */
 const MAX_NIGHTS = 30;
 const ROOM_TYPES = new Set(['standard', 'deluxe', 'suite']);
-/** Most guests one room can hold. */
-const MAX_GUESTS = 4;
+/** Most guests each room can hold. */
+const ROOM_CAPACITY = { standard: 2, deluxe: 3, suite: 4 };
 const STATUSES = new Set(['confirmed', 'cancelled']);
 
 export function mapBooking(row) {
@@ -39,9 +39,10 @@ function isoDate(value) {
 }
 
 /** Why this many guests cannot stay in this room, or null when they can. */
-export function guestsProblem(_roomType, guests) {
-  if (guests <= MAX_GUESTS) return null;
-  return { field: 'guests', message: `A room takes at most ${MAX_GUESTS} guests.` };
+export function guestsProblem(roomType, guests) {
+  const most = ROOM_CAPACITY[roomType];
+  if (guests <= most) return null;
+  return { field: 'guests', message: `A ${roomType} room takes at most ${most} guests.` };
 }
 
 export function validateBookingPayload(body, { partial = false } = {}) {
